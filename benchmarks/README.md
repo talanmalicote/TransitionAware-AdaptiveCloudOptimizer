@@ -2,6 +2,30 @@
 
 The [experiment configuration](experiment-plan.json) contains pilot defaults. Freeze a reviewed copy with the final region, resource sizes, SLO, rate cap, trace schedule, and exclusion rules before collecting evaluation data. Record changes with dates and reasons.
 
+## Local k6 check
+
+Run these commands in PowerShell from the repository root with Docker Desktop running in Linux mode. Use a free container name `cloud-benchmark`. The API runs on an isolated network and k6 joins it to send `POST /benchmark` to port 8000 over loopback.
+
+```powershell
+docker build --platform linux/amd64 -t cloud-benchmark:v1 ./app
+docker run --detach --rm --name cloud-benchmark --network none cloud-benchmark:v1
+docker logs cloud-benchmark
+```
+
+Once Uvicorn reports that startup is complete, run [local.js](local.js) for one decision window. Change `LEVEL=low` to `LEVEL=medium` or `LEVEL=high` to try another rate from the experiment configuration.
+
+```powershell
+docker run --rm --network container:cloud-benchmark --mount "type=bind,source=${PWD}\benchmarks,target=/benchmarks,readonly" grafana/k6:1.6.0 run -e LEVEL=low --quiet --no-usage-report /benchmarks/local.js
+```
+
+Check `benchmark_failures` for HTTP errors and incorrect results, `successful_latency` for the p95 of correct responses, and `dropped_iterations` for requests k6 could not start. The script uses the draft service targets and requires zero dropped iterations. The client and service share one host, so use this check to validate the benchmark before collecting AWS data.
+
+Stop the temporary API container after the last run.
+
+```powershell
+docker stop cloud-benchmark
+```
+
 ## Configure the lab
 
 | Target | Suggested starting configuration | Request path |
