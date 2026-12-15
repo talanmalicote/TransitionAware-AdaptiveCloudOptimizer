@@ -26,6 +26,53 @@ Stop the temporary API container after the last run.
 docker stop cloud-benchmark
 ```
 
+## Run the four local profiles
+
+From the repository root in PowerShell, use the image built in the local check above. Start a temporary API with a separate name. Wait until the logs show Uvicorn running.
+
+```powershell
+docker run --detach --rm --name cloud-profiles --network none cloud-benchmark:v1
+docker logs cloud-profiles
+```
+
+Paste this function into the same terminal. Each call runs [profiles.js](profiles.js) with k6 in the API container's network namespace. Docker mounts the benchmark code read-only and saves timestamped CSV files under `data/local/`.
+
+```powershell
+function Invoke-CloudProfile([string]$Name, [switch]$Full) {
+    $quick = if ($Full) { '0' } else { '1' }
+    docker run --rm --network container:cloud-profiles `
+        -v "${PWD}\benchmarks:/benchmarks:ro" `
+        -v "${PWD}\data\local:/results" `
+        grafana/k6:1.6.0 run --quiet --no-usage-report `
+        -e "PROFILE=$Name" -e "QUICK=$quick" /benchmarks/profiles.js
+    if ($LASTEXITCODE -ne 0) { throw "Check the k6 output for $Name." }
+}
+```
+
+Run each profile once. The default quick mode compresses each window to two seconds. This checks the schedule and response handling in about 22 seconds per profile.
+
+```powershell
+Invoke-CloudProfile steady
+Invoke-CloudProfile bursty
+Invoke-CloudProfile intermittent
+Invoke-CloudProfile ramp
+```
+
+Use `-Full` to run at the window length in [experiment-plan.json](experiment-plan.json). With the draft configuration, each profile takes one minute of low-rate warmup and ten measured minutes. Each row represents one scheduled window. The CSV excludes warmup and leaves p95 blank during idle windows. Check `requests` against `target_rps × seconds`. k6 can start an extra request near a window boundary. A `low_sample` flag indicates fewer than the configured number of successful requests for estimating p95.
+
+```powershell
+Invoke-CloudProfile bursty -Full
+Get-ChildItem .\data\local\*.csv
+```
+
+The local driver checks the service targets per active window. Its CSV groups requests by scheduled scenario. The quick runs share one host with the API and are intended to check the tooling. Keep the full AWS evaluation separate from local testing.
+
+When finished, stop only the temporary profile container.
+
+```powershell
+docker stop cloud-profiles
+```
+
 ## Configure the lab
 
 | Target | Suggested starting configuration | Request path |
