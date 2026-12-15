@@ -1,0 +1,26 @@
+{
+  "status": "pilot-draft",
+  "decision_window_seconds": 60,
+  "decision_horizon_windows": 3,
+  "warmup_windows": 1,
+  "calibration_windows_per_rate": 2,
+  "architecture_ids": ["ec2", "fargate", "lambda"],
+  "block_seeds": [4101, 4102, 4103],
+  "arrival_rates_rps": {
+    "idle": 0,
+    "low": 5,
+    "medium": 20,
+    "high": 50
+  },
+  "slo": {
+    "successful_response_p95_ms_max": 250,
+    "started_request_failure_fraction_max": 0.01,
+    "flag_p95_below_success_count": 100
+  },
+  "holdout_profiles": {
+    "steady": ["medium", "medium", "medium", "medium", "medium", "medium", "medium", "medium", "medium", "medium"],
+    "bursty": ["low", "low", "low", "high", "low", "low", "low", "high", "low", "low"],
+    "intermittent": ["low", "idle", "idle", "medium", "medium", "idle", "idle", "idle", "medium", "low"],
+    "ramp": ["low", "low", "low", "medium", "medium", "medium", "high", "high", "high", "high"]
+  }
+}

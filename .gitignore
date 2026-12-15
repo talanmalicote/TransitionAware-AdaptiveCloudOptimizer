@@ -1,0 +1,42 @@
+# Local research checklist
+/MY-STEPS.md
+
+# Word lock and temporary files
+~$*.docx
+~WRL*.tmp
+
+# Python and local environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Cloud credentials and Terraform artifacts
+.aws/
+*.pem
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfplan
+crash.log
+crash.*.log
+*.tfvars
+*.tfvars.json
+!*.example.tfvars
+
+# Private benchmark captures and generated build artifacts
+/data/raw/*
+!/data/raw/.gitkeep
+/data/local/
+/analysis/output/
+/paper/build/
+*.aux
+*.fls
+*.fdb_latexmk
+*.synctex.gz
